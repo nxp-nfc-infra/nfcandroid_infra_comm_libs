@@ -1,6 +1,6 @@
 /******************************************************************************
  *
- *  Copyright 2023 NXP
+ *  Copyright 2023,2026 NXP
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions are met:
@@ -17,16 +17,16 @@
  * specific prior written permission.
  *
  *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
- * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
- * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.
- * IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT,
- * INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING,
- * BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
- * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
- * LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE
- * OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
- * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ *AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+ *IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ *DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+ *FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+ *DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+ *SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+ *CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+ *OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+ *OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  *
  ******************************************************************************/
 #include "fsm.h"
@@ -34,6 +34,8 @@
 #include "pal.h"
 #include "tda.h"
 #include "tda_nci_defs.h"
+
+#define STATE_MACHINE_SIZE (LAST_STATE * LAST_EVENT)
 
 extern tda_control_t g_tda_ctrl;
 
@@ -93,16 +95,20 @@ state_machine_t state_machine[] = {
  **/
 fp_event_handler_t handle_event(system_event_t new_event) {
   int index = (g_tda_ctrl.tda_state * LAST_EVENT) + new_event;
-  OSAL_LOG_EMVCOHAL_D("%s g_tda_ctrl.tda_state:%d, new_event:%d,index:%d, "
-                      "state_machine[index].event:%d",
-                      __func__, g_tda_ctrl.tda_state, new_event, index,
-                      state_machine[index].event);
-  if ((g_tda_ctrl.tda_state < LAST_STATE) && (new_event < LAST_EVENT) &&
-      (state_machine[index].event == new_event) &&
-      (state_machine[index].handler != NULL)) {
+  if (index >= STATE_MACHINE_SIZE){
+    OSAL_LOG_EMVCOHAL_D("Invalid state or event: state=%d, event=%d",
+                   g_tda_ctrl.tda_state, new_event);
+  }
+  else{
+    OSAL_LOG_EMVCOHAL_D("%s g_tda_ctrl.tda_state:%d, new_event:%d,index:%d, "
+                     "state_machine[index].event:%d",
+                     __func__, g_tda_ctrl.tda_state, new_event, index,
+                     state_machine[index].event);
+    if ((g_tda_ctrl.tda_state < LAST_STATE) && (new_event < LAST_EVENT) &&
+        (state_machine[index].event == new_event) &&
+        (state_machine[index].handler != NULL)) {
     return state_machine[index].handler;
-  } else {
-    OSAL_LOG_EMVCOHAL_D("%s Invalid event,returning NULL", __func__);
+    }
   }
   return NULL;
 }
@@ -437,7 +443,7 @@ EMVCO_STATUS core_conn_created_close_tda(void *input) {
   OSAL_LOG_EMVCOHAL_D("%s", __func__);
   EMVCO_STATUS status = core_conn_close_tda_impl(input);
   if (status == EMVCO_STATUS_SUCCESS) {
-    int8_t tda_id = *((int *)input);
+    int8_t tda_id = *((int8_t *)input);
     fp_event_handler_t fp_event_handler = handle_event(CLOSE_TDA_EVENT);
     status = fp_event_handler(&tda_id);
   }

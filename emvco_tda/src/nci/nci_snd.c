@@ -1,6 +1,6 @@
 /******************************************************************************
  *
- *  Copyright 2023, 2025 NXP
+ *  Copyright 2023, 2025, 2026 NXP
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions are met:
@@ -17,16 +17,16 @@
  * specific prior written permission.
  *
  *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
- * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
- * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.
- * IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT,
- * INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING,
- * BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
- * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
- * LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE
- * OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
- * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ *AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+ *IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ *DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+ *FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+ *DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+ *SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+ *CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+ *OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+ *OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  *
  ******************************************************************************/
 #include "nci_snd.h"
@@ -101,7 +101,7 @@ EMVCO_STATUS send_nfcee_mode_set_impl(uint8_t tda_id, uint8_t nfcee_mode) {
   // Since mode set have timeout callback, no need to update the error based on
   // write return value
   uint16_t no_bytes_wrote = write_ct_data_internal(p, len);
-  OSAL_LOG_EMVCOHAL_D("%s no_bytes_wrote:%d\n", __func__,no_bytes_wrote);
+  OSAL_LOG_EMVCOHAL_D("%s no_bytes_wrote:%d\n", __func__, no_bytes_wrote);
   return g_tda_ctrl.ret_status;
 }
 
@@ -355,7 +355,7 @@ EMVCO_STATUS send_emvco_ct_data(uint8_t *p_data, uint16_t data_len) {
     }
   } else {
     uint16_t no_bytes_wrote = write_ct_data_internal(p_data, data_len);
-    OSAL_LOG_EMVCOHAL_D("%s no_bytes_wrote:%d\n", __func__,no_bytes_wrote);
+    OSAL_LOG_EMVCOHAL_D("%s no_bytes_wrote:%d\n", __func__, no_bytes_wrote);
   }
   return g_tda_ctrl.ret_status;
 }

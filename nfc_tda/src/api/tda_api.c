@@ -1,6 +1,6 @@
 /******************************************************************************
  *
- *  Copyright 2023 NXP
+ *  Copyright 2023,2026 NXP
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions are met:
@@ -17,16 +17,16 @@
  * specific prior written permission.
  *
  *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
- * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
- * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.
- * IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT,
- * INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING,
- * BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
- * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
- * LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE
- * OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
- * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ *AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+ *IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ *DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+ *FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+ *DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+ *SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+ *CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+ *OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+ *OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  *
  ******************************************************************************/
 #include "tda_api.h"
@@ -53,10 +53,8 @@ NFC_STATUS ct_init_ext(void) {
   }
 
   if (pthread_mutex_init(&g_tda_ctrl.snd_lck, NULL) != 0) {
-    OSAL_LOG_NFCHAL_E("sem_init failed for snd_lck, errono = 0x%08x",
-                      errno);
+    OSAL_LOG_NFCHAL_E("sem_init failed for snd_lck, errono = 0x%08x", errno);
   }
-
 
   fp_event_handler_t fp_event_handler = handle_event(NFCEE_DISCOVER_EVENT);
   status = fp_event_handler(NULL);
@@ -135,8 +133,9 @@ NFC_STATUS ct_open(int8_t tda_id, bool in_standBy, int8_t *channel_num) {
   }
   status = fp_event_handler(&g_tda_ctrl.tda_ch_pr);
   *channel_num = g_tda_ctrl.tda_ch_pr.channel_num;
-  OSAL_LOG_NFCHAL_D("%s g_tda_ctrl.tda_ch_pr.channel_num: 0x%X,*channel_num: 0x%X", __func__,
-                    g_tda_ctrl.tda_ch_pr.channel_num, *channel_num);
+  OSAL_LOG_NFCHAL_D(
+      "%s g_tda_ctrl.tda_ch_pr.channel_num: 0x%X,*channel_num: 0x%X", __func__,
+      g_tda_ctrl.tda_ch_pr.channel_num, *channel_num);
   return status;
 }
 

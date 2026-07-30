@@ -1,6 +1,6 @@
 /******************************************************************************
  *
- *  Copyright 2023 NXP
+ *  Copyright 2023, 2026 NXP
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions are met:
@@ -17,16 +17,16 @@
  * specific prior written permission.
  *
  *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
- * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
- * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.
- * IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT,
- * INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING,
- * BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
- * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
- * LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE
- * OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
- * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ *AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+ *IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ *DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+ *FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+ *DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+ *SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+ *CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+ *OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+ *OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  *
  ******************************************************************************/
 #include "fsm.h"
@@ -113,7 +113,7 @@ fp_event_handler_t handle_event(system_event_t new_event) {
  **/
 void update_state(system_state_t state) {
   OSAL_LOG_NFCHAL_D("%s previous_state:%d, current_state:%d", __func__,
-                      g_tda_ctrl.tda_state, state);
+                    g_tda_ctrl.tda_state, state);
   g_tda_ctrl.tda_state = state;
 }
 /**
@@ -252,12 +252,14 @@ NFC_STATUS discovered_open_tda(void *input) {
 NFC_STATUS core_conn_create_impl(void *input) {
 
   g_tda_ctrl.tda_ch_pr = (*(tda_channel_pair_t *)input);
-  OSAL_LOG_NFCHAL_D("%s g_tda_ctrl.tda_ch_pr.tda_id:%02x", __func__, g_tda_ctrl.tda_ch_pr.tda_id);
+  OSAL_LOG_NFCHAL_D("%s g_tda_ctrl.tda_ch_pr.tda_id:%02x", __func__,
+                    g_tda_ctrl.tda_ch_pr.tda_id);
   NFC_STATUS status = send_core_conn_create(g_tda_ctrl.tda_ch_pr.tda_id);
   g_tda_ctrl.tda_ch_pr.channel_num = get_tda_channel_num();
   OSAL_LOG_NFCHAL_D("%s status:%02x, channel_num:%02x \n", __func__, status,
                     g_tda_ctrl.tda_ch_pr.channel_num);
-  if (status != NFC_STATUS_SUCCESS || g_tda_ctrl.tda_ch_pr.channel_num == INVALID_NUM) {
+  if (status != NFC_STATUS_SUCCESS ||
+      g_tda_ctrl.tda_ch_pr.channel_num == INVALID_NUM) {
     OSAL_LOG_NFCHAL_D("%s CORE_CONN_CREATE_FAILED", __func__);
     status = NFC_STATUS_CORE_CONN_CREATE_FAILED;
     return status;
@@ -379,16 +381,17 @@ NFC_STATUS core_conn_created_transceive(void *input) {
   OSAL_LOG_NFCHAL_D("%s", __func__);
   g_tda_ctrl.trans_buf = (*(transceive_buffer_t *)input);
   OSAL_LOG_NFCHAL_D("%s g_tda_ctrl.trans_buf.cmd_apdu->len:%d", __func__,
-                     g_tda_ctrl.trans_buf.cmd_apdu->len);
+                    g_tda_ctrl.trans_buf.cmd_apdu->len);
   g_tda_ctrl.trans_buf.rsp_apdu->len = 0;
-  NFC_STATUS status =
-      send_nfc_ct_data(g_tda_ctrl.trans_buf.cmd_apdu->p_data, g_tda_ctrl.trans_buf.cmd_apdu->len);
+  NFC_STATUS status = send_nfc_ct_data(g_tda_ctrl.trans_buf.cmd_apdu->p_data,
+                                       g_tda_ctrl.trans_buf.cmd_apdu->len);
   if (status != NFC_STATUS_SUCCESS) {
     OSAL_LOG_NFCHAL_D("%s NFC_STATUS_TRANSCEIVE_FAILED", __func__);
     status = NFC_STATUS_TRANSCEIVE_FAILED;
     return status;
   }
-  OSAL_LOG_NFCHAL_D("%s resp len:%d\n", __func__,  g_tda_ctrl.trans_buf.rsp_apdu->len);
+  OSAL_LOG_NFCHAL_D("%s resp len:%d\n", __func__,
+                    g_tda_ctrl.trans_buf.rsp_apdu->len);
   if (g_tda_ctrl.trans_buf.rsp_apdu->len <= 0) {
     OSAL_LOG_NFCHAL_D("%s No data to copy", __func__);
   }

@@ -1,6 +1,6 @@
 /******************************************************************************
  *
- *  Copyright 2023 NXP
+ *  Copyright 2023,2026 NXP
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions are met:
@@ -17,16 +17,16 @@
  * specific prior written permission.
  *
  *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
- * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
- * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.
- * IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT,
- * INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING,
- * BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
- * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
- * LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE
- * OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
- * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ *AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+ *IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ *DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+ *FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+ *DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+ *SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+ *CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+ *OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+ *OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  *
  ******************************************************************************/
 
@@ -97,22 +97,22 @@ void process_tda_core_conn_close_rsp(uint8_t *p_rsp, uint16_t p_len) {
  *
  */
 void process_tda_core_conn_create_rsp(uint8_t *p_rsp, uint16_t p_len) {
-    if (p_len == 7) {
-      uint8_t status = (*(p_rsp + 3) & 0xFF);
-      OSAL_LOG_EMVCOHAL_D("%s status:%02x\n", __func__, status);
-      uint8_t payload_size = (*(p_rsp + 4) & 0xFF);
-      OSAL_LOG_EMVCOHAL_D("%s payload_size:%02x\n", __func__, payload_size);
-      uint8_t initial_credit = (*(p_rsp + 5) & 0xFF);
-      OSAL_LOG_EMVCOHAL_D("%s initial_credit:%02x\n", __func__, initial_credit);
-      uint8_t connection_id = (*(p_rsp + 6) & 0xFF);
-      OSAL_LOG_EMVCOHAL_D("%s connection_id:%02x\n", __func__, connection_id);
-      g_tda_ctrl.curr_channel_num = connection_id;
-    } else {
-      OSAL_LOG_EMVCOHAL_D("%s invalid core create res len:%02x\n", __func__,
-                          p_len);
-      g_tda_ctrl.ret_status = EMVCO_STATUS_CORE_CONN_CREATE_FAILED;
-    }
-    release_ct_lock();
+  if (p_len == 7) {
+    uint8_t status = (*(p_rsp + 3) & 0xFF);
+    OSAL_LOG_EMVCOHAL_D("%s status:%02x\n", __func__, status);
+    uint8_t payload_size = (*(p_rsp + 4) & 0xFF);
+    OSAL_LOG_EMVCOHAL_D("%s payload_size:%02x\n", __func__, payload_size);
+    uint8_t initial_credit = (*(p_rsp + 5) & 0xFF);
+    OSAL_LOG_EMVCOHAL_D("%s initial_credit:%02x\n", __func__, initial_credit);
+    uint8_t connection_id = (*(p_rsp + 6) & 0xFF);
+    OSAL_LOG_EMVCOHAL_D("%s connection_id:%02x\n", __func__, connection_id);
+    g_tda_ctrl.curr_channel_num = connection_id;
+  } else {
+    OSAL_LOG_EMVCOHAL_D("%s invalid core create res len:%02x\n", __func__,
+                        p_len);
+    g_tda_ctrl.ret_status = EMVCO_STATUS_CORE_CONN_CREATE_FAILED;
+  }
+  release_ct_lock();
 }
 
 /**
