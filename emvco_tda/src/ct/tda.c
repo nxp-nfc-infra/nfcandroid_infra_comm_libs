@@ -1,6 +1,6 @@
 /******************************************************************************
  *
- *  Copyright 2023 NXP
+ *  Copyright 2023,2026 NXP
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions are met:
@@ -137,6 +137,10 @@ void remove_tda_info_of_tda(uint8_t tda_id) {
   p_tda->status = DISABLED;
   OSAL_LOG_EMVCOHAL_D("%s p_tda->status:%02x", __func__, p_tda->status);
 
+  if ((p_tda->protocols_t) != NULL) {
+    free(p_tda->protocols_t);
+  }
+
   for (int i = 0; i < p_tda->number_of_card_info; i++) {
     if ((p_tda->card_tlv_info + i)->value != NULL) {
       free((p_tda->card_tlv_info + i)->value);
@@ -164,6 +168,11 @@ void remove_tda_info(uint8_t *p_ntf, tda_t *p_tda) {
   p_tda->status = *(p_ntf)++;
   OSAL_LOG_EMVCOHAL_D("%s p_tda->status:%02x, p_tda->number_of_card_info:%02x",
                       __func__, p_tda->status, p_tda->number_of_card_info);
+
+  if ((p_tda->protocols_t) != NULL) {
+    free(p_tda->protocols_t);
+  }
+
   if (p_tda->number_of_card_info > 0) {
     for (int i = 0; i < p_tda->number_of_card_info; i++) {
       if ((p_tda->card_tlv_info + i)->value != NULL) {

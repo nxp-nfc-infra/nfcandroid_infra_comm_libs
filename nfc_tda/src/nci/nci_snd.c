@@ -1,6 +1,6 @@
 /******************************************************************************
  *
- *  Copyright 2023 NXP
+ *  Copyright 2023,2026 NXP
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions are met:
@@ -36,8 +36,10 @@
 
 extern tda_control_t g_tda_ctrl;
 
-static int check_ncicmd_write_window(uint16_t cmd_len, uint8_t *p_cmd);
-static uint8_t write_ct_data_internal(uint8_t *p_data, uint16_t data_len);
+static int check_ncicmd_write_window(sem_t *lck, uint16_t cmd_len,
+                                     uint8_t *p_cmd);
+static uint8_t write_ct_data_internal(sem_t *lck, uint8_t *p_data,
+                                      uint16_t data_len);
 uint8_t *p_nci_data = NULL;
 
 /**
@@ -63,7 +65,7 @@ NFC_STATUS send_nfcee_discover() {
   UINT8_TO_STREAM(pp, NCI_PARAM_SIZE_DISCOVER_NFCEE);
 
   g_tda_ctrl.ret_status = NFC_STATUS_SUCCESS;
-  if (0 == write_ct_data_internal(p, len)) {
+  if (0 == write_ct_data_internal(&(g_tda_ctrl.discover_lck), p, len)) {
     g_tda_ctrl.ret_status = NFC_STATUS_WRITE_FAILED;
   }
   return g_tda_ctrl.ret_status;
@@ -100,7 +102,15 @@ NFC_STATUS send_nfcee_mode_set_impl(uint8_t tda_id, uint8_t nfcee_mode) {
   g_tda_ctrl.ret_status = NFC_STATUS_SUCCESS;
   // Since mode set have timeout callback, no need to update the error based on
   // write return value
-  write_ct_data_internal(p, len);
+  if (NCI_NFCEE_MD_ACTIVATE == nfcee_mode) {
+    OSAL_LOG_NFCHAL_D("%s Mode set enabled Lock \n", __func__);
+    write_ct_data_internal(&g_tda_ctrl.mode_set_en_lck, p, len);
+  } else if (NCI_NFCEE_MD_DEACTIVATE == nfcee_mode) {
+    OSAL_LOG_NFCHAL_D("%s Mode set enabled Lock \n", __func__);
+    write_ct_data_internal(&g_tda_ctrl.mode_set_dis_lck, p, len);
+  } else {
+    OSAL_LOG_NFCHAL_D("%s ERROR UNKNOWN MODESET MODE \n", __func__);
+  }
   return g_tda_ctrl.ret_status;
 }
 
@@ -139,7 +149,7 @@ NFC_STATUS send_core_conn_create_internal(uint8_t dest_type, uint8_t num_tlv,
   }
 
   g_tda_ctrl.ret_status = NFC_STATUS_SUCCESS;
-  if (0 == write_ct_data_internal(p, len)) {
+  if (0 == write_ct_data_internal(&g_tda_ctrl.open_ch_lck, p, len)) {
     g_tda_ctrl.ret_status = NFC_STATUS_WRITE_FAILED;
   }
   return g_tda_ctrl.ret_status;
@@ -194,7 +204,7 @@ NFC_STATUS send_core_conn_close(uint8_t channel_num) {
   UINT8_TO_STREAM(pp, NCI_CORE_PARAM_SIZE_CON_CLOSE);
   UINT8_TO_STREAM(pp, channel_num);
   g_tda_ctrl.ret_status = NFC_STATUS_SUCCESS;
-  if (0 == write_ct_data_internal(p, len)) {
+  if (0 == write_ct_data_internal(&g_tda_ctrl.close_ch_lck, p, len)) {
     g_tda_ctrl.ret_status = NFC_STATUS_WRITE_FAILED;
   }
   return g_tda_ctrl.ret_status;
@@ -270,13 +280,14 @@ static uint8_t *get_nci_ct_loopback_data(uint8_t pbf_n_conn_id, uint8_t *p_data,
  *                  NFCSTATUS_FAILED - failed to process the command
  *
  **/
-static uint8_t write_ct_data_internal(uint8_t *p_data, uint16_t data_len) {
+static uint8_t write_ct_data_internal(sem_t *lck, uint8_t *p_data,
+                                      uint16_t data_len) {
   uint8_t no_bytes_wrote = 0;
   pthread_mutex_lock(&g_tda_ctrl.snd_lck);
   no_bytes_wrote = ct_osal_write(p_data, data_len, true);
-  if (check_ncicmd_write_window(data_len, p_data) != NFC_STATUS_SUCCESS) {
+  if (check_ncicmd_write_window(lck, data_len, p_data) != NFC_STATUS_SUCCESS) {
     int sem_val;
-    sem_getvalue(&(g_tda_ctrl.sync_tda_write), &sem_val);
+    sem_getvalue(lck, &sem_val);
     no_bytes_wrote = 0;
     return no_bytes_wrote;
   }
@@ -301,8 +312,8 @@ static uint8_t send_nfc_ct_data_impl(int pbf, uint8_t *p_data, int data_len) {
   OSAL_LOG_NFCHAL_D("%s \n", __func__);
   uint8_t no_bytes_wrote = 0;
   p_nci_data = get_nci_ct_loopback_data(pbf, p_data, data_len);
-  no_bytes_wrote =
-      write_ct_data_internal(p_nci_data, data_len + NCI_PKT_HDR_SIZE);
+  no_bytes_wrote = write_ct_data_internal(
+      &g_tda_ctrl.transceive_lck, p_nci_data, data_len + NCI_PKT_HDR_SIZE);
   if (p_nci_data != NULL) {
     free(p_nci_data);
     p_nci_data = NULL;
@@ -351,7 +362,8 @@ NFC_STATUS send_nfc_ct_data(uint8_t *p_data, uint16_t data_len) {
       no_bytes_wrote = send_nfc_ct_data_impl(pbf_n_conn_id, p_data, data_len);
     }
   } else {
-    no_bytes_wrote = write_ct_data_internal(p_data, data_len);
+    no_bytes_wrote =
+        write_ct_data_internal(&g_tda_ctrl.transceive_lck, p_data, data_len);
   }
   if (no_bytes_wrote == 0) {
     return NFC_STATUS_TRANSCEIVE_FAILED;
@@ -370,7 +382,7 @@ NFC_STATUS send_nfc_ct_data(uint8_t *p_data, uint16_t data_len) {
  *
  ******************************************************************************/
 
-int check_ncicmd_write_window(uint16_t cmd_len, uint8_t *p_cmd) {
+int check_ncicmd_write_window(sem_t *sem, uint16_t cmd_len, uint8_t *p_cmd) {
   OSAL_LOG_NFCHAL_D("%s \n", __func__);
   NFC_STATUS status = NFC_STATUS_FAIL;
   // 100 sec as per FW compliance test sequence
@@ -387,12 +399,10 @@ int check_ncicmd_write_window(uint16_t cmd_len, uint8_t *p_cmd) {
     clock_gettime(CLOCK_MONOTONIC, &ts);
     ts.tv_sec += sem_timedout;
     int sem_val;
-    sem_getvalue(&(g_tda_ctrl.sync_tda_write), &sem_val);
+    sem_getvalue(sem, &sem_val);
     OSAL_LOG_NFCHAL_D("%s sem_val:%d\n", __func__, sem_val);
     pthread_mutex_unlock(&g_tda_ctrl.snd_lck);
-    while ((s = sem_timedwait_monotonic_np(&g_tda_ctrl.sync_tda_write, &ts)) ==
-               -1 &&
-           errno == EINTR) {
+    while ((s = sem_timedwait_monotonic_np(sem, &ts)) == -1 && errno == EINTR) {
       OSAL_LOG_NFCHAL_D("%s continue\n", __func__);
       continue; /* Restart if interrupted by handler */
     }

@@ -1,6 +1,6 @@
 /******************************************************************************
  *
- *  Copyright 2023 NXP
+ *  Copyright 2023, 2026 NXP
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions are met:
@@ -17,16 +17,16 @@
  * specific prior written permission.
  *
  *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
- * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
- * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.
- * IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT,
- * INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING,
- * BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
- * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
- * LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE
- * OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
- * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ *AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+ *IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ *DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+ *FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+ *DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+ *SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+ *CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+ *OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+ *OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  *
  ******************************************************************************/
 #include "tda.h"
@@ -44,12 +44,12 @@ void process_nfc_ct_data(uint8_t *p_ntf, uint16_t p_len);
  * @return          returns void
  *
  **/
-void release_ct_lock() {
+void release_ct_lock(sem_t *sem) {
   int sem_val;
-  ct_osal_sem_getvalue(&(g_tda_ctrl.sync_tda_write), &sem_val);
+  ct_osal_sem_getvalue(sem, &sem_val);
   OSAL_LOG_NFCHAL_D("%s sem_val:%d\n", __func__, sem_val);
   if (sem_val == 0) {
-    ct_osal_sem_post(&(g_tda_ctrl.sync_tda_write));
+    ct_osal_sem_post(sem);
   }
 }
 
@@ -160,19 +160,26 @@ void remove_tda_info_of_tda(uint8_t tda_id) {
  **/
 void remove_tda_info(uint8_t *p_ntf, tda_t *p_tda) {
   OSAL_LOG_NFCHAL_D("%s \n", __func__);
+
+  if (p_ntf == NULL || p_tda == NULL) {
+    OSAL_LOG_NFCHAL_D("%s p_ntf or p_tda is null\n", __func__);
+    return;
+  }
   p_tda->id = *(p_ntf)++;
   OSAL_LOG_NFCHAL_D("%s p_tda->id:%02x", __func__, p_tda->id);
   p_tda->status = *(p_ntf)++;
   OSAL_LOG_NFCHAL_D("%s p_tda->status:%02x, p_tda->number_of_card_info:%02x",
                     __func__, p_tda->status, p_tda->number_of_card_info);
-  if (p_tda->number_of_card_info > 0) {
+  if (p_tda->number_of_card_info > 0 && p_tda->card_tlv_info != NULL) {
     for (int i = 0; i < p_tda->number_of_card_info; i++) {
-      if ((p_tda->card_tlv_info + i)->value != NULL) {
-        free((uint8_t *)(p_tda->card_tlv_info + i)->value);
+      if (p_tda->card_tlv_info[i].value != NULL) {
+        free(p_tda->card_tlv_info[i].value);
+        p_tda->card_tlv_info[i].value = NULL;
       }
     }
     if ((p_tda->card_tlv_info) != NULL) {
       free(p_tda->card_tlv_info);
+      p_tda->card_tlv_info = NULL;
     }
     p_tda->number_of_card_info = 0;
   }
