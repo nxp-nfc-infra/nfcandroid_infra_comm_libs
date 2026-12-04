@@ -29,6 +29,9 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  *
  ******************************************************************************/
+#include <signal.h>
+#include <unistd.h>
+
 #include "tda_api.h"
 #include "fsm.h"
 #include "nci_rcv.h"
@@ -99,8 +102,38 @@ NFC_STATUS ct_init_ext(void) {
  */
 NFC_STATUS ct_de_init_ext(void) {
   OSAL_LOG_NFCHAL_D("%s", __func__);
+  /* The mode set timeout handler lives in this library, which is dlclosed
+   * right after this call. Cancel any pending alarm and drop the handler so a
+   * late SIGALRM cannot jump into unmapped code. */
+  alarm(0);
+  signal(SIGALRM, SIG_IGN);
+  /* Release all TDA information allocated during discovery */
+  if (g_tda_ctrl.p_tda != NULL) {
+    for (int i = 0; i < g_tda_ctrl.num_tda_supported; i++) {
+      tda_t *p_tda = g_tda_ctrl.p_tda + i;
+      if (p_tda->protocols_t != NULL) {
+        free(p_tda->protocols_t);
+        p_tda->protocols_t = NULL;
+      }
+      p_tda->number_of_protocols = 0;
+      if (p_tda->card_tlv_info != NULL) {
+        for (int j = 0; j < p_tda->number_of_card_info; j++) {
+          if (p_tda->card_tlv_info[j].value != NULL) {
+            free(p_tda->card_tlv_info[j].value);
+            p_tda->card_tlv_info[j].value = NULL;
+          }
+        }
+        free(p_tda->card_tlv_info);
+        p_tda->card_tlv_info = NULL;
+      }
+      p_tda->number_of_card_info = 0;
+    }
+    free(g_tda_ctrl.p_tda);
+    g_tda_ctrl.p_tda = NULL;
+  }
   g_tda_ctrl.num_tda_supported = 0;
   g_tda_ctrl.curr_tda = 0;
+
   update_state(INIT_STATE);
   sem_destroy(&g_tda_ctrl.discover_lck);
   sem_destroy(&g_tda_ctrl.mode_set_en_lck);

@@ -30,6 +30,8 @@
  *
  ******************************************************************************/
 
+#include <unistd.h>
+
 #include "nci_rcv.h"
 #include "fsm.h"
 #include "pal.h"
@@ -60,6 +62,12 @@ void process_tda_discover_rsp(uint8_t *p_rsp, uint16_t p_len) {
     if (g_tda_ctrl.num_tda_supported > 0) {
       g_tda_ctrl.p_tda = (tda_t *)ct_osal_malloc(
           (g_tda_ctrl.num_tda_supported + 1) * sizeof(tda_t));
+      if (g_tda_ctrl.p_tda != NULL) {
+        /* zero so that pointers/counts are valid for remove_tda_info() */
+        memset(g_tda_ctrl.p_tda, 0,
+               (g_tda_ctrl.num_tda_supported + 1) * sizeof(tda_t));
+      }
+
     }
   }
 }
@@ -150,14 +158,19 @@ static void update_nfcee_error_status(uint8_t status) {
 void process_tda_mode_set_ntf(uint8_t *p_rsp) {
   uint8_t status = (*(p_rsp + 3) & 0xFF);
   OSAL_LOG_NFCHAL_D("%s status:%02x \n", __func__, status);
+  /* Notification received: cancel the mode set timeout alarm, otherwise
+   * SIGALRM fires later (possibly after nfc_tda.so is dlclosed) and crashes */
+  alarm(0);
   g_tda_ctrl.ret_status = status;
   if (status != 0x00) {
     update_nfcee_error_status(status);
+    /* Save the mode before clearing it, otherwise the lock is never released */
+    int failed_mode = g_tda_ctrl.mode_set_ctrl.mode;
     g_tda_ctrl.mode_set_ctrl.mode = INVALID_NUM;
     g_tda_ctrl.mode_set_ctrl.tda_id = INVALID_NUM;
-    if (g_tda_ctrl.mode_set_ctrl.mode == NCI_NFCEE_MD_DEACTIVATE) {
+    if (failed_mode == NCI_NFCEE_MD_DEACTIVATE) {
       release_ct_lock(&g_tda_ctrl.mode_set_dis_lck);
-    } else if (g_tda_ctrl.mode_set_ctrl.mode == NCI_NFCEE_MD_ACTIVATE) {
+    } else if (failed_mode == NCI_NFCEE_MD_ACTIVATE) {
       release_ct_lock(&g_tda_ctrl.mode_set_en_lck);
     } else {
       OSAL_LOG_NFCHAL_D("%s ERROR: MODESET NTF NOT HANDLED \n", __func__);
@@ -192,6 +205,8 @@ void process_tda_mode_set_rsp(uint8_t *p_rsp) {
   OSAL_LOG_NFCHAL_D("%s status:%02x, tda_id:%02x\n", __func__, status, tda_id);
   g_tda_ctrl.ret_status = status;
   if (status != 0x00) {
+    /* No notification will follow a failed response */
+    alarm(0);
     update_nfcee_error_status(status);
     release_ct_lock(&g_tda_ctrl.mode_set_en_lck);
   }
@@ -225,9 +240,23 @@ void process_tda_discover_ntf(uint8_t *p_ntf) {
     }
   }
   OSAL_LOG_NFCHAL_D("%s current index:%02x", __func__, g_tda_ctrl.curr_tda);
-  tda_t *p_tda = g_tda_ctrl.p_tda + g_tda_ctrl.curr_tda;
 
   if (op_code == NCI_MSG_NFCEE_DISCOVER) {
+    /* Validate the TDA table and index before forming the pointer */
+    if (g_tda_ctrl.p_tda == NULL || g_tda_ctrl.num_tda_supported <= 0 ||
+        (int)g_tda_ctrl.curr_tda < 0 ||
+        (int)g_tda_ctrl.curr_tda >= (int)g_tda_ctrl.num_tda_supported) {
+      OSAL_LOG_NFCHAL_E("%s invalid TDA table/index p_tda:%p num:%d curr:%d",
+                        __func__, (void *)g_tda_ctrl.p_tda,
+                        (int)g_tda_ctrl.num_tda_supported,
+                        (int)g_tda_ctrl.curr_tda);
+      /* Report the error and wake the waiter blocked in send_nfcee_discover()
+       * instead of leaving it to time out */
+      g_tda_ctrl.ret_status = NFC_STATUS_NCI_RESPONSE_ERR;
+      release_ct_lock(&g_tda_ctrl.discover_lck);
+      return;
+    }
+    tda_t *p_tda = g_tda_ctrl.p_tda + g_tda_ctrl.curr_tda;
     switch (g_tda_ctrl.tda_state) {
     case INIT_STATE:
       OSAL_LOG_NFCHAL_D("%s TDA_STATE_INIT \n", __func__);
@@ -419,6 +448,7 @@ NFC_STATUS proc_tda_rsp_ntf(uint8_t *p_ntf, uint16_t p_len) {
         break;
       }
       }
+      break;
     case NCI_GID_CORE_VAL: {
       switch (op_code) {
       case MSG_CORE_INTERFACE_ERROR_NTF: {

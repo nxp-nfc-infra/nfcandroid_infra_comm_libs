@@ -72,6 +72,9 @@ void add_tda_info(uint8_t *p_ntf, tda_t *p_tda) {
   OSAL_LOG_EMVCOHAL_D("%s p_tda->number_of_protocols:%02x", __func__,
                       p_tda->number_of_protocols);
   uint8_t num_of_protocols = p_tda->number_of_protocols;
+  /* Reset pointers so that stale values are never freed later */
+  p_tda->protocols_t = NULL;
+  p_tda->card_tlv_info = NULL;
   if (num_of_protocols >= 1) {
     p_tda->protocols_t =
         (protocols_t *)malloc(sizeof(protocols_t) * num_of_protocols);
@@ -139,15 +142,20 @@ void remove_tda_info_of_tda(uint8_t tda_id) {
 
   if ((p_tda->protocols_t) != NULL) {
     free(p_tda->protocols_t);
+    p_tda->protocols_t = NULL;
   }
+  p_tda->number_of_protocols = 0;
 
-  for (int i = 0; i < p_tda->number_of_card_info; i++) {
-    if ((p_tda->card_tlv_info + i)->value != NULL) {
-      free((p_tda->card_tlv_info + i)->value);
+  if (p_tda->card_tlv_info != NULL) {
+    for (int i = 0; i < p_tda->number_of_card_info; i++) {
+      if ((p_tda->card_tlv_info + i)->value != NULL) {
+        free((p_tda->card_tlv_info + i)->value);
+        /* avoid double free later in ct_de_init_ext()/remove_tda_info() */
+        (p_tda->card_tlv_info + i)->value = NULL;
+      }
     }
-  }
-  if ((p_tda->card_tlv_info) != NULL) {
     free(p_tda->card_tlv_info);
+    p_tda->card_tlv_info = NULL;
   }
   p_tda->number_of_card_info = 0;
 }
@@ -163,27 +171,34 @@ void remove_tda_info_of_tda(uint8_t tda_id) {
  **/
 void remove_tda_info(uint8_t *p_ntf, tda_t *p_tda) {
   OSAL_LOG_EMVCOHAL_D("%s \n", __func__);
+
+  if (p_ntf == NULL || p_tda == NULL) {
+    OSAL_LOG_EMVCOHAL_D("%s p_ntf or p_tda is null\n", __func__);
+    return;
+  }
+
   p_tda->id = *(p_ntf)++;
   OSAL_LOG_EMVCOHAL_D("%s p_tda->id:%02x", __func__, p_tda->id);
+  if (p_tda->protocols_t != NULL) {
+    free(p_tda->protocols_t);
+    p_tda->protocols_t = NULL;
+    p_tda->number_of_protocols = 0;
+  }
   p_tda->status = *(p_ntf)++;
   OSAL_LOG_EMVCOHAL_D("%s p_tda->status:%02x, p_tda->number_of_card_info:%02x",
                       __func__, p_tda->status, p_tda->number_of_card_info);
 
-  if ((p_tda->protocols_t) != NULL) {
-    free(p_tda->protocols_t);
-  }
-
-  if (p_tda->number_of_card_info > 0) {
+  if (p_tda->card_tlv_info != NULL) {
     for (int i = 0; i < p_tda->number_of_card_info; i++) {
       if ((p_tda->card_tlv_info + i)->value != NULL) {
         free((p_tda->card_tlv_info + i)->value);
+        (p_tda->card_tlv_info + i)->value = NULL;
       }
     }
-    if ((p_tda->card_tlv_info) != NULL) {
-      free(p_tda->card_tlv_info);
-    }
-    p_tda->number_of_card_info = 0;
+    free(p_tda->card_tlv_info);
+    p_tda->card_tlv_info = NULL;
   }
+  p_tda->number_of_card_info = 0;
 }
 
 /**
