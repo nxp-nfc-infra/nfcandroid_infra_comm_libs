@@ -44,6 +44,9 @@ Infra CL and CT library extensions.
 | android-15.0.0_r1              |  15.02.00 (PN7xxx) |  NFC_AR_INFRA_001E_15.02.00_OpnSrc |
 | android-15.0.0_r1              |  15.03.00 (PN7xxx) |  NFC_AR_INFRA_001E_15.03.00_OpnSrc |
 | android-15.0.0_r1              |  15.03.01 (PN7xxx) |  NFC_AR_INFRA_001E_15.03.01_OpnSrc |
+| android-15.0.0_r1              |  15.05.00 (PN7xxx) |  NFC_AR_01_001E_15.05.00_OpnSrc |
+
+
 
 
 #### Supported Version on "br_ar_14_comm_infra_dev" branch
